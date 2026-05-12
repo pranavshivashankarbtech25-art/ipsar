@@ -126,69 +126,33 @@ def prepare_database():
         DB_READY = True
 
 
-PASSENGER_JOIN = """
-    SELECT
-        p.passenger_id,
-        p.first_name,
-        p.last_name,
-        p.date_of_birth,
-        p.gender,
-        p.nationality,
-        p.profile_image,
-        pp.passport_id,
-        pp.passport_number,
-        pp.issue_country AS passport_issue_country,
-        pp.issue_date AS passport_issue_date,
-        pp.expiry_date AS passport_expiry_date,
-        v.visa_id,
-        v.visa_number,
-        v.visa_type,
-        v.issuing_country AS visa_issuing_country,
-        v.issue_date AS visa_issue_date,
-        v.expiry_date AS visa_expiry_date,
-        ra.risk_id,
-        ra.violation_count,
-        ra.suspicious_activity_count,
-        ra.overstay_count,
-        ra.risky_country_count,
-        ra.risk_score,
-        ra.risk_label,
-        ra.travel_eligibility
-    FROM Passenger p
-    LEFT JOIN Passport pp ON pp.passenger_id = p.passenger_id
-    LEFT JOIN Visa v ON v.passenger_id = p.passenger_id
-    LEFT JOIN RiskAssessment ra ON ra.passenger_id = p.passenger_id
-"""
-
+# ---------------------------------------------------------------------------
+# Query helpers — all passenger reads go through v_passenger_profile so the
+# JOIN logic lives in the database, not scattered across route handlers.
+# ---------------------------------------------------------------------------
 
 def get_dashboard_stats():
-    stats = fetch_one(
-        """
-        SELECT
-            COUNT(*) AS total_passengers,
-            SUM(CASE WHEN ra.risk_label IN ('High', 'Critical') THEN 1 ELSE 0 END) AS high_risk_count,
-            ROUND(AVG(ra.risk_score), 2) AS average_risk
-        FROM Passenger p
-        LEFT JOIN RiskAssessment ra ON ra.passenger_id = p.passenger_id
-        """
-    )
+    stats = fetch_one("SELECT * FROM v_dashboard_stats")
     return stats or {"total_passengers": 0, "high_risk_count": 0, "average_risk": 0}
 
 
 def get_top_risk_passengers(limit=5):
     passengers = fetch_all(
-        PASSENGER_JOIN
-        + """
-        ORDER BY ra.risk_score DESC, p.passenger_id DESC
+        """
+        SELECT * FROM v_passenger_profile
+        ORDER BY risk_score DESC, passenger_id DESC
         LIMIT %s
         """,
         (limit,),
     )
-    return [add_risk_badge(passenger) for passenger in passengers]
+    return [add_risk_badge(p) for p in passengers]
 
 
 def get_passenger_details(passenger_id):
-    passenger = fetch_one(PASSENGER_JOIN + " WHERE p.passenger_id = %s", (passenger_id,))
+    passenger = fetch_one(
+        "SELECT * FROM v_passenger_profile WHERE passenger_id = %s",
+        (passenger_id,),
+    )
     if not passenger:
         return None
 
@@ -219,6 +183,9 @@ def get_passenger_details(passenger_id):
 
 
 def refresh_risk_assessment(passenger_id):
+    """Recalculate and upsert RiskAssessment from the Python layer.
+    Triggers handle this automatically on SecurityCheck/TravelHistory inserts;
+    this function is kept as a manual fallback called after passenger updates."""
     checks = fetch_one(
         """
         SELECT
@@ -255,17 +222,21 @@ def refresh_risk_assessment(passenger_id):
              risky_country_count, risk_score, risk_label, travel_eligibility)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         ON DUPLICATE KEY UPDATE
-            violation_count = VALUES(violation_count),
+            violation_count           = VALUES(violation_count),
             suspicious_activity_count = VALUES(suspicious_activity_count),
-            overstay_count = VALUES(overstay_count),
-            risky_country_count = VALUES(risky_country_count),
-            risk_score = VALUES(risk_score),
-            risk_label = VALUES(risk_label),
-            travel_eligibility = VALUES(travel_eligibility)
+            overstay_count            = VALUES(overstay_count),
+            risky_country_count       = VALUES(risky_country_count),
+            risk_score                = VALUES(risk_score),
+            risk_label                = VALUES(risk_label),
+            travel_eligibility        = VALUES(travel_eligibility)
         """,
         (passenger_id, violations, suspicious, overstays, risky_countries, score, label, eligibility),
     )
 
+
+# ---------------------------------------------------------------------------
+# Routes
+# ---------------------------------------------------------------------------
 
 @app.route("/")
 def index():
@@ -285,16 +256,15 @@ def search():
 
     pattern = f"%{query.lower()}%"
     passengers = fetch_all(
-        PASSENGER_JOIN
-        + """
-        WHERE LOWER(p.first_name) LIKE %s
-           OR LOWER(p.last_name) LIKE %s
-        ORDER BY ra.risk_score DESC, p.first_name, p.last_name
+        """
+        SELECT * FROM v_passenger_profile
+        WHERE LOWER(first_name) LIKE %s OR LOWER(last_name) LIKE %s
+        ORDER BY risk_score DESC, first_name, last_name
         LIMIT 20
         """,
         (pattern, pattern),
     )
-    passengers = [add_risk_badge(passenger) for passenger in passengers]
+    passengers = [add_risk_badge(p) for p in passengers]
 
     return render_template(
         "results.html",
@@ -333,9 +303,9 @@ def passengers():
     offset = (page - 1) * limit
     total = fetch_one("SELECT COUNT(*) AS count FROM Passenger")["count"]
     rows = fetch_all(
-        PASSENGER_JOIN
-        + """
-        ORDER BY p.passenger_id DESC
+        """
+        SELECT * FROM v_passenger_profile
+        ORDER BY passenger_id DESC
         LIMIT %s OFFSET %s
         """,
         (limit, offset),
@@ -350,6 +320,16 @@ def passengers():
         total=total,
         limit=limit,
     )
+
+
+@app.route("/alerts")
+def alerts():
+    """High-risk watchlist powered by v_high_risk_passengers (DB view)."""
+    rows = fetch_all(
+        "SELECT * FROM v_high_risk_passengers ORDER BY risk_score DESC"
+    )
+    rows = [add_risk_badge(row) for row in rows]
+    return render_template("alerts.html", passengers=rows, total=len(rows))
 
 
 @app.route("/view_all")
@@ -388,9 +368,9 @@ def debug_full():
 @app.route("/api/passengers")
 def api_passengers():
     rows = fetch_all(
-        PASSENGER_JOIN
-        + """
-        ORDER BY p.passenger_id DESC
+        """
+        SELECT * FROM v_passenger_profile
+        ORDER BY passenger_id DESC
         LIMIT 50
         """
     )
@@ -430,6 +410,8 @@ def add_passenger():
         connection = get_db_connection()
         cursor = connection.cursor()
         try:
+            cursor.execute("START TRANSACTION")
+
             cursor.execute(
                 """
                 INSERT INTO Passenger (first_name, last_name, date_of_birth, gender, nationality, profile_image)
@@ -445,6 +427,7 @@ def add_passenger():
                 ),
             )
             passenger_id = cursor.lastrowid
+
             cursor.execute(
                 """
                 INSERT INTO Passport
@@ -460,6 +443,7 @@ def add_passenger():
                 ),
             )
             passport_id = cursor.lastrowid
+
             cursor.execute(
                 """
                 INSERT INTO Visa
@@ -475,6 +459,9 @@ def add_passenger():
                     request.form["visa_expiry_date"],
                 ),
             )
+
+            # SecurityCheck INSERT fires trg_refresh_risk_on_security_check,
+            # which recalculates and upserts RiskAssessment automatically.
             cursor.execute(
                 """
                 INSERT INTO SecurityCheck
@@ -491,39 +478,49 @@ def add_passenger():
                     request.form.get("remarks", ""),
                 ),
             )
+
             if request.form.get("flight_number"):
-                cursor.execute(
-                    """
-                    INSERT INTO Flight
-                        (flight_number, airline_name, departure_city, arrival_city,
-                         departure_time, arrival_time)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    """,
-                    (
-                        request.form["flight_number"],
-                        request.form["airline_name"],
-                        request.form["departure_city"],
-                        request.form["arrival_city"],
-                        request.form["departure_time"],
-                        request.form["arrival_time"],
-                    ),
-                )
-                flight_id = cursor.lastrowid
-                cursor.execute(
-                    """
-                    INSERT INTO TravelHistory
-                        (passenger_id, passport_id, flight_id, travel_date, country_visited, travel_type)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    """,
-                    (
-                        passenger_id,
-                        passport_id,
-                        flight_id,
-                        request.form["travel_date"],
-                        request.form["country_visited"],
-                        request.form["travel_type"],
-                    ),
-                )
+                # SAVEPOINT lets flight creation fail independently: if the
+                # flight number is a duplicate we roll back only that section
+                # and still commit the passenger record above.
+                cursor.execute("SAVEPOINT flight_insert")
+                try:
+                    cursor.execute(
+                        """
+                        INSERT INTO Flight
+                            (flight_number, airline_name, departure_city, arrival_city,
+                             departure_time, arrival_time)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            request.form["flight_number"],
+                            request.form["airline_name"],
+                            request.form["departure_city"],
+                            request.form["arrival_city"],
+                            request.form["departure_time"],
+                            request.form["arrival_time"],
+                        ),
+                    )
+                    flight_id = cursor.lastrowid
+                    cursor.execute(
+                        """
+                        INSERT INTO TravelHistory
+                            (passenger_id, passport_id, flight_id, travel_date, country_visited, travel_type)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            passenger_id,
+                            passport_id,
+                            flight_id,
+                            request.form["travel_date"],
+                            request.form["country_visited"],
+                            request.form["travel_type"],
+                        ),
+                    )
+                except Error:
+                    cursor.execute("ROLLBACK TO SAVEPOINT flight_insert")
+                    flash("Flight details could not be saved, but passenger was recorded.", "warning")
+
             connection.commit()
         except Error as error:
             connection.rollback()
@@ -533,7 +530,6 @@ def add_passenger():
             cursor.close()
             connection.close()
 
-        refresh_risk_assessment(passenger_id)
         flash("Passenger added successfully.", "success")
         return redirect(url_for("passenger_detail", passenger_id=passenger_id))
 
@@ -552,6 +548,8 @@ def update_passenger(passenger_id):
         connection = get_db_connection()
         cursor = connection.cursor()
         try:
+            cursor.execute("START TRANSACTION")
+
             cursor.execute(
                 """
                 UPDATE Passenger

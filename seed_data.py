@@ -229,25 +229,10 @@ def seed_passengers(total=100):
                 ),
             )
 
-            score = calculate_risk_score(violations, suspicious, overstay, risky_country_count)
-            cursor.execute(
-                """
-                INSERT INTO RiskAssessment
-                    (passenger_id, violation_count, suspicious_activity_count, overstay_count,
-                     risky_country_count, risk_score, risk_label, travel_eligibility)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                """,
-                (
-                    passenger_id,
-                    violations,
-                    suspicious,
-                    overstay,
-                    risky_country_count,
-                    score,
-                    get_risk_label(score),
-                    get_travel_eligibility(score),
-                ),
-            )
+            # RiskAssessment is maintained automatically by DB triggers:
+            # trg_init_risk_assessment fires on Passenger INSERT (creates zeroed row),
+            # trg_refresh_risk_on_security_check fires on SecurityCheck INSERT (full recalc),
+            # trg_update_risk_on_travel fires on TravelHistory INSERT for risky countries.
 
         connection.commit()
         print(f"Inserted {total} passengers with passport, visa, travel, security, and risk records.")

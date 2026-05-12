@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="subhero">
+    <div class="container d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <span class="eyebrow">Live from <code>v_high_risk_passengers</code></span>
+            <h1 class="section-title mt-2 mb-0">High-Risk Watchlist</h1>
+            <p class="text-muted mb-0">{{ total }} passenger{{ 's' if total != 1 else '' }} with High or Critical risk score.</p>
+        </div>
+        <a href="{{ url_for('passengers') }}" class="btn btn-outline-secondary">View All Passengers</a>
+    </div>
+</section>
+
+<section class="container pb-5">
+    <div class="row g-4">
+        {% for passenger in passengers %}
+        <div class="col-sm-6 col-xl-4">
+            <a class="profile-card" href="{{ url_for('passenger_detail', passenger_id=passenger.passenger_id) }}">
+                <div class="d-flex align-items-center gap-3">
+                    <img class="avatar avatar-xl" src="{{ passenger.profile_image }}" alt="{{ passenger.first_name }} {{ passenger.last_name }}">
+                    <div class="min-w-0">
+                        <h2>{{ passenger.first_name }} {{ passenger.last_name }}</h2>
+                        <p>{{ passenger.nationality }}</p>
+                    </div>
+                </div>
+                <div class="profile-meta">
+                    <span>Risk Score</span>
+                    <span class="risk-badge risk-{{ passenger.risk_label|lower }}">{{ passenger.risk_label }} {{ "%.2f"|format(passenger.risk_score or 0) }}</span>
+                </div>
+                <div class="profile-meta">
+                    <span>Travel</span>
+                    <span class="text-{{ 'danger' if passenger.travel_eligibility == 'Restricted' else 'success' }} fw-semibold">
+                        {{ passenger.travel_eligibility }}
+                    </span>
+                </div>
+            </a>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="empty-state">No high-risk passengers found.</div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -95,3 +95,49 @@ INSERT INTO RiskCountry (country_name) VALUES
 ('Somalia'),
 ('Syria'),
 ('Yemen');
+
+-- VIEWS
+
+CREATE VIEW v_passenger_profile AS
+SELECT
+    p.passenger_id,
+    p.first_name,
+    p.last_name,
+    p.date_of_birth,
+    p.gender,
+    p.nationality,
+    p.profile_image,
+    pp.passport_id,
+    pp.passport_number,
+    pp.issue_country  AS passport_issue_country,
+    pp.issue_date     AS passport_issue_date,
+    pp.expiry_date    AS passport_expiry_date,
+    v.visa_id,
+    v.visa_number,
+    v.visa_type,
+    v.issuing_country AS visa_issuing_country,
+    v.issue_date      AS visa_issue_date,
+    v.expiry_date     AS visa_expiry_date,
+    ra.risk_id,
+    ra.violation_count,
+    ra.suspicious_activity_count,
+    ra.overstay_count,
+    ra.risky_country_count,
+    ra.risk_score,
+    ra.risk_label,
+    ra.travel_eligibility
+FROM Passenger p
+LEFT JOIN Passport pp       ON pp.passenger_id = p.passenger_id
+LEFT JOIN Visa v            ON v.passenger_id  = p.passenger_id
+LEFT JOIN RiskAssessment ra ON ra.passenger_id = p.passenger_id;
+
+CREATE VIEW v_high_risk_passengers AS
+SELECT * FROM v_passenger_profile
+WHERE risk_label IN ('High', 'Critical');
+
+CREATE VIEW v_dashboard_stats AS
+SELECT
+    COUNT(*)                                                             AS total_passengers,
+    SUM(CASE WHEN risk_label IN ('High', 'Critical') THEN 1 ELSE 0 END) AS high_risk_count,
+    ROUND(AVG(risk_score), 2)                                           AS average_risk
+FROM v_passenger_profile;
