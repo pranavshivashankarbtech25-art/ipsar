@@ -7,63 +7,65 @@ Simple Flask + MySQL DBMS semester project using raw SQL.
 1. Install Python packages:
 
 ```bash
-venv\Scripts\python.exe -m pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
-2. Create the MySQL database:
+2. Create the database (drops and recreates `ipras_db`, creates all tables, views, and triggers):
 
 ```bash
-venv\Scripts\python.exe setup_database.py
+mysql -u root -p < database/setup_database.sql
 ```
 
 3. Update database credentials if needed. The project defaults to:
 
 ```text
+MYSQL_HOST=localhost
 MYSQL_USER=root
-MYSQL_PASSWORD=
+MYSQL_PASSWORD=root
 MYSQL_DATABASE=ipras_db
 ```
 
-If your MySQL root account has a password, set it in the VS Code terminal before running Flask:
+Set them as environment variables before running Flask, or edit `config.py` directly for local testing:
 
-```powershell
-$env:MYSQL_USER="root"
-$env:MYSQL_PASSWORD="your_password"
-$env:MYSQL_DATABASE="ipras_db"
+```bash
+# Linux / macOS
+export MYSQL_USER=root MYSQL_PASSWORD=your_password
+
+# Windows (PowerShell)
+$env:MYSQL_USER="root"; $env:MYSQL_PASSWORD="your_password"
 ```
-
-Or edit `config.py` directly for local testing.
 
 4. Generate sample data:
 
 ```bash
-venv\Scripts\python.exe seed_data.py
+python seed_data.py
 ```
 
 5. Run the Flask app:
 
 ```bash
-venv\Scripts\python.exe app.py
+python app.py
 ```
 
 Open `http://127.0.0.1:5000`.
 
-Useful routes:
+## Routes
 
-- `/` search dashboard
-- `/passengers` view all passengers, 50 per page
-- `/api/passengers` JSON passenger list
-- `/api/autocomplete?q=john` AJAX autocomplete data
+| Path | Description |
+|---|---|
+| `/` | Search dashboard with stats and top-risk passengers |
+| `/passengers` | All passengers, paginated 50 per page |
+| `/alerts` | High-risk watchlist (High / Critical only) |
+| `/add` | Add a new passenger |
+| `/api/passengers` | JSON passenger list |
+| `/api/autocomplete?q=` | AJAX name suggestions |
 
-## Tables
+## Database objects
 
-- `Passenger`
-- `Passport`
-- `Visa`
-- `Flight`
-- `TravelHistory`
-- `RiskCountry`
-- `SecurityCheck`
-- `RiskAssessment`
+**Tables:** `Passenger`, `Passport`, `Visa`, `Flight`, `TravelHistory`, `RiskCountry`, `SecurityCheck`, `RiskAssessment`
 
-The schema uses primary keys, foreign keys, one-to-one passenger passport/visa/risk rows, and one-to-many travel/security records.
+**Views:** `v_passenger_profile` (full JOIN), `v_high_risk_passengers` (filtered), `v_dashboard_stats` (aggregation)
+
+**Triggers:** `trg_init_risk_assessment`, `trg_refresh_risk_on_security_check`, `trg_update_risk_on_travel`
+
+The schema uses primary keys, foreign keys, one-to-one passenger→passport/visa/risk rows, and one-to-many travel/security records.
