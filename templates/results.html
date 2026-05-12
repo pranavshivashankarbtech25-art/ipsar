@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="subhero">
+    <div class="container">
+        <a href="{{ url_for('index') }}" class="small-link">Back to Search</a>
+        <h1 class="section-title mt-2">Search Results</h1>
+        <p class="text-muted mb-0">Showing matches for "{{ query }}".</p>
+    </div>
+</section>
+
+<section class="container pb-5">
+    {% if no_results %}
+        <div class="empty-state">No results found. Try searching by first name or last name.</div>
+    {% endif %}
+
+    <div class="row g-4">
+        {% for passenger in passengers %}
+        <div class="col-lg-6">
+            <div class="result-card">
+                <div class="d-flex justify-content-between gap-3 align-items-start">
+                    <div class="d-flex gap-3 align-items-center">
+                        <img class="avatar avatar-xl" src="{{ passenger.profile_image }}" alt="{{ passenger.first_name }} {{ passenger.last_name }}">
+                        <div>
+                            <span class="eyebrow">Passenger #{{ passenger.passenger_id }}</span>
+                            <h2>{{ passenger.first_name }} {{ passenger.last_name }}</h2>
+                            <p>{{ passenger.nationality }}{% if passenger.age %} &middot; Age {{ passenger.age }}{% endif %}</p>
+                        </div>
+                    </div>
+                    <span class="risk-badge risk-{{ passenger.risk_label|lower }}">{{ passenger.risk_label }} {{ "%.2f"|format(passenger.risk_score or 0) }}</span>
+                </div>
+
+                <div class="info-grid">
+                    <div><span>Passport</span><strong>{{ passenger.passport_number }}</strong></div>
+                    <div><span>Visa</span><strong>{{ passenger.visa_type }} · {{ passenger.visa_number }}</strong></div>
+                    <div><span>Eligibility</span><strong>{{ passenger.travel_eligibility }}</strong></div>
+                    <div><span>Risk Inputs</span><strong>V{{ passenger.violation_count }} S{{ passenger.suspicious_activity_count }} O{{ passenger.overstay_count }} R{{ passenger.risky_country_count }}</strong></div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <a href="{{ url_for('passenger_detail', passenger_id=passenger.passenger_id) }}" class="btn btn-primary btn-sm">View Details</a>
+                    <a href="{{ url_for('update_passenger', passenger_id=passenger.passenger_id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if detail_view %}
+    <div class="row g-4 mt-1">
+        <div class="col-lg-7">
+            <div class="glass-table">
+                <h3>Travel History</h3>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Date</th><th>Country</th><th>Type</th><th>Flight</th><th>Route</th></tr></thead>
+                        <tbody>
+                            {% for travel in travel_history %}
+                            <tr>
+                                <td>{{ travel.travel_date }}</td>
+                                <td>{{ travel.country_visited }}</td>
+                                <td>{{ travel.travel_type }}</td>
+                                <td>{{ travel.flight_number }}</td>
+                                <td>{{ travel.departure_city }} to {{ travel.arrival_city }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center text-muted">No travel records found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="glass-table">
+                <h3>Security Checks</h3>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Date</th><th>Violations</th><th>Suspicious</th><th>Overstay</th></tr></thead>
+                        <tbody>
+                            {% for check in security_checks %}
+                            <tr>
+                                <td>{{ check.check_date }}</td>
+                                <td>{{ check.violation_count }}</td>
+                                <td>{{ check.suspicious_activity_count }}</td>
+                                <td>{{ check.overstay_count }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted">No security checks found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

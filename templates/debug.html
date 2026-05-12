@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="subhero">
+    <div class="container">
+        <span class="eyebrow">Browser Debug</span>
+        <h1 class="section-title mt-2">{{ title }}</h1>
+        <p class="text-muted">Use this page to inspect MySQL data directly from Flask.</p>
+    </div>
+</section>
+
+<section class="container pb-5">
+    <div class="glass-table">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        {% if rows %}
+                            {% for key in rows[0].keys() %}
+                            <th>{{ key }}</th>
+                            {% endfor %}
+                        {% else %}
+                            <th>No data</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        {% for key, value in row.items() %}
+                        <td>
+                            {% if key == "profile_image" and value %}
+                                <img class="avatar avatar-sm" src="{{ value }}" alt="Profile">
+                            {% else %}
+                                {{ value }}
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% else %}
+                    <tr><td>No records found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

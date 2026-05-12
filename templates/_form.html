@@ -1,0 +1,128 @@
+<div class="row g-3">
+    <div class="col-md-6">
+        <label class="form-label">First Name</label>
+        <input type="text" name="first_name" class="form-control" value="{{ passenger.first_name if passenger else '' }}" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Last Name</label>
+        <input type="text" name="last_name" class="form-control" value="{{ passenger.last_name if passenger else '' }}" required>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Date of Birth</label>
+        <input type="date" name="date_of_birth" class="form-control" value="{{ passenger.date_of_birth if passenger else '' }}" required>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Gender</label>
+        <select name="gender" class="form-select" required>
+            {% for gender in ["Male", "Female", "Other"] %}
+            <option value="{{ gender }}" {% if passenger and passenger.gender == gender %}selected{% endif %}>{{ gender }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Nationality</label>
+        <input type="text" name="nationality" class="form-control" value="{{ passenger.nationality if passenger else '' }}" required>
+    </div>
+
+    <div class="col-12"><h2 class="h5 mt-3">Passport</h2></div>
+    <div class="col-md-6">
+        <label class="form-label">Passport Number</label>
+        <input type="text" name="passport_number" class="form-control" value="{{ passenger.passport_number if passenger else '' }}" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Issue Country</label>
+        <input type="text" name="passport_issue_country" class="form-control" value="{{ passenger.passport_issue_country if passenger else '' }}" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Issue Date</label>
+        <input type="date" name="passport_issue_date" class="form-control" value="{{ passenger.passport_issue_date if passenger else '' }}" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Expiry Date</label>
+        <input type="date" name="passport_expiry_date" class="form-control" value="{{ passenger.passport_expiry_date if passenger else '' }}" required>
+    </div>
+
+    <div class="col-12"><h2 class="h5 mt-3">Visa</h2></div>
+    <div class="col-md-6">
+        <label class="form-label">Visa Number</label>
+        <input type="text" name="visa_number" class="form-control" value="{{ passenger.visa_number if passenger else '' }}" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Visa Type</label>
+        <input type="text" name="visa_type" class="form-control" value="{{ passenger.visa_type if passenger else '' }}" required>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Issuing Country</label>
+        <input type="text" name="visa_issuing_country" class="form-control" value="{{ passenger.visa_issuing_country if passenger else '' }}" required>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Issue Date</label>
+        <input type="date" name="visa_issue_date" class="form-control" value="{{ passenger.visa_issue_date if passenger else '' }}" required>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Expiry Date</label>
+        <input type="date" name="visa_expiry_date" class="form-control" value="{{ passenger.visa_expiry_date if passenger else '' }}" required>
+    </div>
+
+    {% if not passenger %}
+    <div class="col-12"><h2 class="h5 mt-3">Initial Security Check</h2></div>
+    <div class="col-md-4">
+        <label class="form-label">Violations</label>
+        <input type="number" name="violation_count" min="0" class="form-control" value="0">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Suspicious Activities</label>
+        <input type="number" name="suspicious_activity_count" min="0" class="form-control" value="0">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Overstay Count</label>
+        <input type="number" name="overstay_count" min="0" class="form-control" value="0">
+    </div>
+    <div class="col-12">
+        <label class="form-label">Remarks</label>
+        <input type="text" name="remarks" class="form-control">
+    </div>
+
+    <div class="col-12"><h2 class="h5 mt-3">Travel History</h2></div>
+    <div class="col-md-4">
+        <label class="form-label">Flight Number</label>
+        <input type="text" name="flight_number" class="form-control">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Airline</label>
+        <input type="text" name="airline_name" class="form-control">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Travel Date</label>
+        <input type="date" name="travel_date" class="form-control">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Departure City</label>
+        <input type="text" name="departure_city" class="form-control">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Arrival City</label>
+        <input type="text" name="arrival_city" class="form-control">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Country Visited</label>
+        <input type="text" name="country_visited" class="form-control">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Departure Time</label>
+        <input type="datetime-local" name="departure_time" class="form-control">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Arrival Time</label>
+        <input type="datetime-local" name="arrival_time" class="form-control">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Travel Type</label>
+        <select name="travel_type" class="form-select">
+            <option value="Arrival">Arrival</option>
+            <option value="Departure">Departure</option>
+            <option value="Transit">Transit</option>
+        </select>
+    </div>
+    {% endif %}
+</div>

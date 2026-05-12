@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="subhero">
+    <div class="container d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <span class="eyebrow">Limit {{ limit }} per page</span>
+            <h1 class="section-title mt-2 mb-0">All Passengers</h1>
+            <p class="text-muted mb-0">{{ total }} total records in ipras_db.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('debug_passengers') }}" class="btn btn-outline-secondary">Debug Data</a>
+            <a href="{{ url_for('add_passenger') }}" class="btn btn-primary">Add Passenger</a>
+        </div>
+    </div>
+</section>
+
+<section class="container pb-5">
+    <div class="row g-4">
+        {% for passenger in passengers %}
+        <div class="col-sm-6 col-xl-4">
+            <a class="profile-card" href="{{ url_for('passenger_detail', passenger_id=passenger.passenger_id) }}">
+                <div class="d-flex align-items-center gap-3">
+                    <img class="avatar avatar-xl" src="{{ passenger.profile_image }}" alt="{{ passenger.first_name }} {{ passenger.last_name }}">
+                    <div class="min-w-0">
+                        <h2>{{ passenger.first_name }} {{ passenger.last_name }}</h2>
+                        <p>{{ passenger.nationality }}</p>
+                    </div>
+                </div>
+                <div class="profile-meta">
+                    <span>Risk Score</span>
+                    <span class="risk-badge risk-{{ passenger.risk_label|lower }}">{{ passenger.risk_label }} {{ "%.2f"|format(passenger.risk_score or 0) }}</span>
+                </div>
+            </a>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="empty-state">No passengers found. Run <code>python seed_data.py</code> first.</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-4">
+        <a class="btn btn-outline-primary {% if page <= 1 %}disabled{% endif %}" href="{{ url_for('passengers', page=page-1) }}">Previous</a>
+        <span class="text-muted">Page {{ page }}</span>
+        <a class="btn btn-outline-primary {% if not has_next %}disabled{% endif %}" href="{{ url_for('passengers', page=page+1) }}">Next</a>
+    </div>
+</section>
+{% endblock %}

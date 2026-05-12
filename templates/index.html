@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="container">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-8">
+                <span class="eyebrow">International Passenger Risk Assessment System</span>
+                <h1 class="hero-title">Search passenger risk records</h1>
+                <p class="hero-copy">Find passenger, passport, visa, and risk assessment data by first or last name.</p>
+
+                <form action="{{ url_for('search') }}" method="get" class="search-panel mx-auto" data-loading autocomplete="off">
+                    <div class="position-relative flex-grow-1">
+                        <input id="searchInput" type="text" name="query" class="form-control form-control-lg"
+                               placeholder="Try: John, Aisha, Chen" required>
+                        <div id="suggestions" class="suggestions d-none"></div>
+                    </div>
+                    <button class="btn btn-primary btn-lg" type="submit">
+                        <span class="spinner-border spinner-border-sm loading-spinner d-none"></span>
+                        Search
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="stats-grid mt-5">
+            <div class="stat-card">
+                <span>Total Passengers</span>
+                <strong>{{ stats.total_passengers or 0 }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>High Risk Count</span>
+                <strong>{{ stats.high_risk_count or 0 }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Average Risk</span>
+                <strong>{{ "%.2f"|format(stats.average_risk or 0) }}</strong>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="section-title mb-0">Top Risk Passengers</h2>
+        <a href="{{ url_for('passengers') }}" class="btn btn-outline-primary btn-sm">View All</a>
+    </div>
+    <div class="row g-3">
+        {% for passenger in top_risk_passengers %}
+        <div class="col-md-6 col-xl-4">
+            <a class="passenger-card" href="{{ url_for('passenger_detail', passenger_id=passenger.passenger_id) }}">
+                <img class="avatar avatar-lg" src="{{ passenger.profile_image }}" alt="{{ passenger.first_name }} {{ passenger.last_name }}">
+                <div>
+                    <h3>{{ passenger.first_name }} {{ passenger.last_name }}</h3>
+                    <p>{{ passenger.nationality }} &middot; Passport {{ passenger.passport_number }}</p>
+                </div>
+                <span class="risk-badge risk-{{ passenger.risk_label|lower }}">{{ passenger.risk_label }} {{ "%.2f"|format(passenger.risk_score or 0) }}</span>
+            </a>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="empty-state">No passengers found. Generate data with <code>python seed_data.py</code>.</div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const input = document.getElementById("searchInput");
+    const suggestions = document.getElementById("suggestions");
+    let timer;
+
+    input.addEventListener("input", () => {
+        clearTimeout(timer);
+        const value = input.value.trim();
+        if (!value) {
+            suggestions.classList.add("d-none");
+            suggestions.innerHTML = "";
+            return;
+        }
+        timer = setTimeout(async () => {
+            const response = await fetch(`/api/autocomplete?q=${encodeURIComponent(value)}`);
+            const items = await response.json();
+            suggestions.innerHTML = items.map(item => `<button type="button" data-name="${item.name}">${item.name}</button>`).join("");
+            suggestions.classList.toggle("d-none", items.length === 0);
+        }, 180);
+    });
+
+    suggestions.addEventListener("click", (event) => {
+        if (event.target.tagName === "BUTTON") {
+            input.value = event.target.dataset.name.split(" ")[0];
+            suggestions.classList.add("d-none");
+        }
+    });
+</script>
+{% endblock %}
