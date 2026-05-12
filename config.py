@@ -5,8 +5,8 @@ import mysql.connector
 
 DB_CONFIG = {
     "host": os.getenv("MYSQL_HOST", "localhost"),
-    "user": os.getenv("MYSQL_USER", "root"),
-    "password": os.getenv("MYSQL_PASSWORD", "root"),
+    "user": os.getenv("MYSQL_USER", "ipras_user"),
+    "password": os.getenv("MYSQL_PASSWORD", "password"),
     "database": os.getenv("MYSQL_DATABASE", "ipras_db"),
 }
 

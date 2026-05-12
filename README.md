@@ -20,19 +20,19 @@ mysql -u root -p < database/setup_database.sql
 
 ```text
 MYSQL_HOST=localhost
-MYSQL_USER=root
-MYSQL_PASSWORD=root
+MYSQL_USER=ipras_user
+MYSQL_PASSWORD=password
 MYSQL_DATABASE=ipras_db
 ```
 
-Set them as environment variables before running Flask, or edit `config.py` directly for local testing:
+`ipras_user` is created automatically by `setup_database.sql`. Override via environment variables if your setup differs:
 
 ```bash
 # Linux / macOS
-export MYSQL_USER=root MYSQL_PASSWORD=your_password
+export MYSQL_USER=ipras_user MYSQL_PASSWORD=password
 
 # Windows (PowerShell)
-$env:MYSQL_USER="root"; $env:MYSQL_PASSWORD="your_password"
+$env:MYSQL_USER="ipras_user"; $env:MYSQL_PASSWORD="password"
 ```
 
 4. Generate sample data:

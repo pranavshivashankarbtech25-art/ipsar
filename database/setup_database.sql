@@ -287,3 +287,11 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+-- -------------------------------------------------------------------------
+-- User
+-- -------------------------------------------------------------------------
+
+CREATE USER IF NOT EXISTS 'ipras_user'@'localhost' IDENTIFIED BY 'password';
+GRANT ALL PRIVILEGES ON ipras_db.* TO 'ipras_user'@'localhost';
+FLUSH PRIVILEGES;
