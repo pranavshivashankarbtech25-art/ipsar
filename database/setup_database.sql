@@ -289,6 +289,37 @@ END$$
 DELIMITER ;
 
 -- -------------------------------------------------------------------------
+-- Stored Procedures
+-- -------------------------------------------------------------------------
+
+-- Log a security check for a passenger and let the trigger recalculate risk.
+-- Raises SQLSTATE 45000 if the passenger does not exist.
+CREATE PROCEDURE sp_add_security_check(
+    IN p_passenger_id  INT,
+    IN p_violations    INT,
+    IN p_suspicious    INT,
+    IN p_overstays     INT,
+    IN p_result        VARCHAR(60),
+    IN p_remarks       VARCHAR(255)
+)
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM Passenger WHERE passenger_id = p_passenger_id) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Passenger not found';
+    END IF;
+
+    INSERT INTO SecurityCheck
+        (passenger_id, check_date, violation_count, suspicious_activity_count,
+         overstay_count, result, remarks)
+    VALUES
+        (p_passenger_id, CURDATE(), p_violations, p_suspicious,
+         p_overstays, p_result, p_remarks);
+    -- trg_refresh_risk_on_security_check fires automatically after the INSERT
+END$$
+
+DELIMITER ;
+
+-- -------------------------------------------------------------------------
 -- User
 -- -------------------------------------------------------------------------
 

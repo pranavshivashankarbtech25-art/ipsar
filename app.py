@@ -332,6 +332,41 @@ def alerts():
     return render_template("alerts.html", passengers=rows, total=len(rows))
 
 
+@app.route("/add_check/<int:passenger_id>", methods=["GET", "POST"])
+def add_security_check(passenger_id):
+    details = get_passenger_details(passenger_id)
+    if not details:
+        flash("Passenger not found.", "warning")
+        return redirect(url_for("passengers"))
+    passenger, _, _ = details
+
+    if request.method == "POST":
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        try:
+            cursor.callproc("sp_add_security_check", (
+                passenger_id,
+                int(request.form.get("violation_count") or 0),
+                int(request.form.get("suspicious_activity_count") or 0),
+                int(request.form.get("overstay_count") or 0),
+                request.form.get("result", "Pending Review"),
+                request.form.get("remarks", ""),
+            ))
+            connection.commit()
+        except Error as error:
+            connection.rollback()
+            flash(f"Could not log security check: {error}", "danger")
+            return render_template("add_check.html", passenger=passenger)
+        finally:
+            cursor.close()
+            connection.close()
+
+        flash("Security check logged. Risk score updated automatically.", "success")
+        return redirect(url_for("passenger_detail", passenger_id=passenger_id))
+
+    return render_template("add_check.html", passenger=passenger)
+
+
 @app.route("/view_all")
 def view_all():
     return redirect(url_for("passengers"))
@@ -460,24 +495,16 @@ def add_passenger():
                 ),
             )
 
-            # SecurityCheck INSERT fires trg_refresh_risk_on_security_check,
-            # which recalculates and upserts RiskAssessment automatically.
-            cursor.execute(
-                """
-                INSERT INTO SecurityCheck
-                    (passenger_id, check_date, violation_count, suspicious_activity_count,
-                     overstay_count, result, remarks)
-                VALUES (%s, CURDATE(), %s, %s, %s, %s, %s)
-                """,
-                (
-                    passenger_id,
-                    request.form.get("violation_count", 0),
-                    request.form.get("suspicious_activity_count", 0),
-                    request.form.get("overstay_count", 0),
-                    "Pending Review",
-                    request.form.get("remarks", ""),
-                ),
-            )
+            # sp_add_security_check inserts the SecurityCheck row;
+            # trg_refresh_risk_on_security_check fires automatically after.
+            cursor.callproc("sp_add_security_check", (
+                passenger_id,
+                int(request.form.get("violation_count") or 0),
+                int(request.form.get("suspicious_activity_count") or 0),
+                int(request.form.get("overstay_count") or 0),
+                "Pending Review",
+                request.form.get("remarks", ""),
+            ))
 
             if request.form.get("flight_number"):
                 # SAVEPOINT lets flight creation fail independently: if the

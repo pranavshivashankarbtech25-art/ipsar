@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="subhero">
+    <div class="container">
+        <a href="{{ url_for('passenger_detail', passenger_id=passenger.passenger_id) }}" class="small-link">Back to Passenger</a>
+        <h1 class="section-title mt-2">Log Security Check</h1>
+        <p class="text-muted mb-0">
+            {{ passenger.first_name }} {{ passenger.last_name }} &middot; #{{ passenger.passenger_id }}
+            &middot; Current risk: <strong>{{ passenger.risk_label }} {{ "%.2f"|format(passenger.risk_score or 0) }}</strong>
+        </p>
+    </div>
+</section>
+
+<section class="container pb-5" style="max-width: 560px;">
+    <form method="POST" class="card p-4 shadow-sm">
+        <p class="text-muted small mb-4">
+            Calls <code>sp_add_security_check</code>. The trigger
+            <code>trg_refresh_risk_on_security_check</code> recalculates the
+            risk score automatically after the check is saved.
+        </p>
+
+        <div class="mb-3">
+            <label class="form-label">Violation Count</label>
+            <input type="number" name="violation_count" class="form-control" min="0" value="0" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Suspicious Activity Count</label>
+            <input type="number" name="suspicious_activity_count" class="form-control" min="0" value="0" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Overstay Count</label>
+            <input type="number" name="overstay_count" class="form-control" min="0" value="0" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Result</label>
+            <select name="result" class="form-select">
+                <option value="Pending Review">Pending Review</option>
+                <option value="Clear">Clear</option>
+                <option value="Warning">Warning</option>
+                <option value="Flagged">Flagged</option>
+            </select>
+        </div>
+        <div class="mb-4">
+            <label class="form-label">Remarks</label>
+            <textarea name="remarks" class="form-control" rows="3" placeholder="Optional notes…"></textarea>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-warning">Save Check</button>
+            <a href="{{ url_for('passenger_detail', passenger_id=passenger.passenger_id) }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

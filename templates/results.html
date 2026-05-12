@@ -40,6 +40,9 @@
                 <div class="d-flex gap-2 mt-4">
                     <a href="{{ url_for('passenger_detail', passenger_id=passenger.passenger_id) }}" class="btn btn-primary btn-sm">View Details</a>
                     <a href="{{ url_for('update_passenger', passenger_id=passenger.passenger_id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+                    {% if detail_view %}
+                    <a href="{{ url_for('add_security_check', passenger_id=passenger.passenger_id) }}" class="btn btn-outline-warning btn-sm">Log Security Check</a>
+                    {% endif %}
                 </div>
             </div>
         </div>
