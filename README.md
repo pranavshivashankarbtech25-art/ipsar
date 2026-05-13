@@ -1,6 +1,6 @@
 # International Passenger Risk Assessment System
 
-Simple Flask + MySQL DBMS semester project using raw SQL.
+Simple Flask + MySQL DBMS semester project demonstrating SQL features.
 
 ## Setup
 
